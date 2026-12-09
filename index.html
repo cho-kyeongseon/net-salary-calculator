@@ -4,61 +4,98 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>실수령액 계산기</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
 <style>
+/* 모노톤 디자인 (E:\홈페이지\모노톤.md 기준) */
 :root{
-  --bg:#f5f6f8; --card:#ffffff; --text:#1b1f24; --muted:#6b7280; --line:#e5e7eb;
-  --accent:#2f6fed; --accent-soft:#e8efff; --minus:#d14343; --good:#0f8a5f;
+  color-scheme:light dark;
+  --bg:   light-dark(#ffffff,#0b0b0b);
+  --ink:  light-dark(#000000,#f2f2f2);
+  --mute: light-dark(#555555,#ababab);
+  --line: light-dark(#e3e3e3,#262626);
+  --soft: light-dark(#f5f5f5,#151515);
+  --acc:  light-dark(#a4161a,#e0565a);
+  --sky:  light-dark(#1f8fd8,#5ec0f5);
+  --font:"Pretendard","Helvetica Neue",Helvetica,Arial,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#111418; --card:#1a1f26; --text:#e8eaed; --muted:#9aa3ae; --line:#2b323c;
-    --accent:#6c9bff; --accent-soft:#1d2a44; --minus:#ff7b7b; --good:#4fd1a1;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#111418; --card:#1a1f26; --text:#e8eaed; --muted:#9aa3ae; --line:#2b323c;
-  --accent:#6c9bff; --accent-soft:#1d2a44; --minus:#ff7b7b; --good:#4fd1a1;
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);
-  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;line-height:1.5}
-.wrap{max-width:960px;margin:0 auto;padding:24px 16px 48px}
-h1{font-size:1.5rem;margin:0 0 4px}
-.sub{color:var(--muted);font-size:.9rem;margin:0 0 20px}
-.tabs{display:flex;gap:8px;margin-bottom:16px}
-.tab{flex:1;padding:12px;border:1px solid var(--line);background:var(--card);color:var(--text);
-  border-radius:10px;font-size:1rem;cursor:pointer;font-weight:600}
-.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media (max-width:760px){.grid{grid-template-columns:1fr}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
-.card h2{font-size:1.05rem;margin:0 0 14px}
-label{display:block;font-size:.88rem;color:var(--muted);margin:12px 0 4px}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:400 16px/1.7 var(--font);letter-spacing:.01em;word-break:keep-all;-webkit-font-smoothing:antialiased}
+body::before{content:"TAX & ACCOUNTING TOOLKIT · SUNNY";display:block;background:#000;color:#fff;text-align:center;
+  font-size:13px;font-weight:600;letter-spacing:.24em;padding:8px 16px}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(32px,5vw,72px) max(5vw,16px)}
+h1{font-size:clamp(32px,4.4vw,46px);font-weight:300;letter-spacing:.04em;line-height:1.3;margin:0 0 6px}
+.sub{color:var(--mute);font-size:14px;line-height:1.6;letter-spacing:.04em;margin:0 0 clamp(24px,4vw,40px)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--ink);margin-bottom:clamp(24px,4vw,40px)}
+.tab{font:inherit;font-size:18px;letter-spacing:.06em;background:var(--bg);color:var(--ink);border:0;
+  border-bottom:1px solid var(--line);text-align:left;padding:16px;min-height:72px;cursor:pointer;transition:background .2s}
+.tab+.tab{border-left:1px solid var(--line)}
+.tab:hover{background:var(--soft)}
+.tab.on{background:var(--ink);color:var(--bg);font-weight:500;box-shadow:inset 0 -4px 0 var(--sky)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,72px)}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--soft);border:0;border-top:1px solid var(--ink);padding:28px clamp(20px,3vw,36px) 32px}
+.card[style]{margin-top:clamp(32px,5vw,72px)!important}
+.card h2{font-size:clamp(24px,2.6vw,30px);font-weight:400;letter-spacing:.16em;line-height:1.3;margin:0 0 24px;
+  border-left:4px solid var(--sky);padding-left:14px}
+label{display:block;font-size:14px;font-weight:500;color:var(--ink);letter-spacing:.04em;margin:20px 0 6px}
 label:first-of-type{margin-top:0}
-input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;
-  background:var(--bg);color:var(--text);font-size:1rem;font-family:inherit}
-input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
-.money{text-align:right;font-variant-numeric:tabular-nums}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.hint{font-size:.78rem;color:var(--muted);margin-top:4px}
-.hero{background:var(--accent-soft);border-radius:12px;padding:16px;margin-bottom:14px}
-.hero .lbl{font-size:.85rem;color:var(--muted)}
-.hero .val{font-size:1.9rem;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
-.hero .yr{font-size:.85rem;color:var(--muted)}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-td{padding:8px 4px;border-bottom:1px solid var(--line);font-size:.95rem}
-td:last-child{text-align:right}
-td.m{color:var(--minus)}
-tr.total td{font-weight:700;border-bottom:none;border-top:2px solid var(--text)}
-tr.sub td{font-size:.8rem;color:var(--muted);padding-top:0}
-.note{font-size:.8rem;color:var(--muted);margin-top:12px}
-details{margin-top:16px}
-summary{cursor:pointer;font-weight:600;padding:4px 0}
-.settings{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 14px;margin-top:10px}
-.settings label{margin-top:8px}
-.warn{color:var(--minus);font-size:.85rem;margin-top:8px}
-button.reset{margin-top:12px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;
-  background:var(--bg);color:var(--text);cursor:pointer}
+input,select{width:100%;font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-bottom:1px solid var(--ink);
+  border-radius:0;background:var(--bg);color:var(--ink);min-height:44px;transition:border-color .2s}
+input:hover,select:hover{border-color:var(--mute);border-bottom-color:var(--ink)}
+select{cursor:pointer}
+select option{background:var(--bg);color:var(--ink)}
+input:focus,select:focus{outline:none;border-color:var(--sky);border-bottom:2px solid var(--sky);padding-bottom:8px}
+#target{font-size:22px;font-weight:500;min-height:52px}
+.money{text-align:right;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.row2 label{margin-top:20px}
+.hint{font-size:14px;line-height:1.6;color:var(--mute);margin-top:8px;padding-left:10px;border-left:1px solid var(--line)}
+.hero{background:#000;color:#fff;padding:28px clamp(20px,3vw,36px);margin-bottom:24px;border-top:4px solid #5ec0f5}
+.hero .lbl{font-size:14px;letter-spacing:.08em;color:#ccc;border-bottom:1px solid #2a2a2a;padding-bottom:12px}
+.hero .val{color:#5ec0f5;font-size:clamp(40px,5.5vw,60px);font-weight:400;line-height:1.1;letter-spacing:-.01em;
+  font-variant-numeric:tabular-nums;margin:18px 0 8px}
+.hero .yr{font-size:14px;line-height:1.6;color:#ccc;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;background:var(--bg);border:1px solid var(--line)}
+td{padding:12px 8px;border-bottom:1px solid var(--line);font-size:16px}
+td{padding-left:16px;padding-right:16px}
+td:last-child{text-align:right;letter-spacing:-.01em;font-weight:500}
+tr.sub td{font-weight:400}
+tr:not(.sub):not(.total):hover td{background:var(--soft)}
+td.m{color:var(--ink)}
+tr.total td{font-weight:600;font-size:17px;border-bottom:none;background:var(--ink);color:var(--bg);padding-top:16px;padding-bottom:16px}
+tr.total td:last-child{color:light-dark(#5ec0f5,#1f8fd8);font-size:20px}
+tr.sub td{font-size:14px;color:var(--mute);padding-top:0;padding-left:28px}
+.note{font-size:14px;line-height:1.6;color:var(--mute);margin-top:18px}
+details{margin-top:0}
+summary{cursor:pointer;font-size:17px;font-weight:500;letter-spacing:.02em;padding:4px 0}
+summary:hover{color:var(--sky)}
+.settings{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0 24px;margin-top:8px}
+.settings label{margin-top:20px}
+.warn{color:var(--acc);font-size:14px;line-height:1.6;margin-top:12px}
+.warn:empty{display:none}
+button.reset{margin-top:24px;font:inherit;font-size:14px;letter-spacing:.06em;padding:8px 14px;min-height:40px;
+  border:1px solid var(--line);border-radius:0;background:var(--bg);color:var(--ink);cursor:pointer;transition:border-color .2s}
+button.reset:hover{border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (max-width:600px){
+  body::before{letter-spacing:.14em}
+  .tab{font-size:16px;min-height:60px}
+  .card h2{letter-spacing:.12em}
+  .row2{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{
+  body::before{display:none}
+  .hero{background:#fff;color:#000;border:1px solid #000}
+  .hero .lbl,.hero .yr{color:#555;border-color:#e3e3e3}
+  .hero .val{color:#000}
+  .card{background:#fff}
+  tr.total td{background:#fff;color:#000;border-top:1px solid #000}
+  tr.total td:last-child{color:#000}
+}
 </style>
 </head>
 <body>
@@ -153,7 +190,7 @@ button.reset{margin-top:12px;padding:8px 12px;border:1px solid var(--line);borde
       <button class="reset" id="resetBtn">기본값으로 되돌리기</button>
       <p class="note">
         · 국민연금: 기준소득월액(1,000원 미만 절사)을 상·하한으로 제한한 뒤 본인부담률 적용 (2026.7~ 상한 659만 / 하한 41만, 요율 9.5%의 절반)<br>
-        · 건강보험 3.595%(7.19%의 절반), 장기요양 = 건강보험료 × 0.9448/7.19, 고용보험 0.9%<br>
+        · 건강보험 3.595%(7.19%의 절반), 장기요양 = 건강보험료 × 0.1314 (0.9448/7.19를 소수점 다섯째자리에서 반올림, 노인장기요양보험법 제9조 2026.11.27 시행), 고용보험 0.9%<br>
         · 소득세: 소득세법 시행령 [별표 2] 근로소득 간이세액표(2026.2.27. 개정, 2026.3.1. 이후 지급분) 원문 646개 구간을 그대로 조회합니다. 월 1,000만 원 초과분은 별표 하단 산식, 가족 11명 초과는 별표 제4호를 적용합니다.<br>
         · 8~20세 자녀 공제: 1명 20,830원, 2명 45,830원, 3명 이상은 45,830원 + 2명 초과 1명당 33,330원 (별표2 제3호)<br>
         · 지방소득세 = 소득세 × 10%. 모든 항목 10원 미만 절사.<br>
@@ -224,7 +261,9 @@ function insurance(insBase, opt){
   const pensionFull = insBase > 0 ? floor10(pBase * C.pensionRate / 100) : 0;
   const pension = pensionFull - floor10(pensionFull * duru);
   const health = floor10(insBase * C.healthRate / 100);
-  const care = floor10(health * C.careRate / C.healthTotal);
+  // 노인장기요양보험법 제9조①(2026.11.27 시행): 건강보험료율 대비 장기요양보험료율 비율은 소수점 다섯째자리에서 반올림
+  const careRatio4 = Math.round(C.careRate / C.healthTotal * 10000); // 0.9448/7.19 → 1314 (= 0.1314)
+  const care = Math.floor(health * careRatio4 / 100000) * 10;      // 정수 계산으로 10원 미만 절사
   const empFull = floor10(insBase * C.empRate / 100);
   const emp = empFull - floor10(empFull * duru);
   // 사업주 부담: 국민연금·건강·장기요양·실업급여는 근로자와 같은 금액
