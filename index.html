@@ -1,207 +1,247 @@
-<!doctype html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>실수령액 계산기</title>
-<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
-<style>
-/* 모노톤 디자인 (E:\홈페이지\모노톤.md 기준) */
-:root{
-  color-scheme:light dark;
-  --bg:   light-dark(#ffffff,#0b0b0b);
-  --ink:  light-dark(#000000,#f2f2f2);
-  --mute: light-dark(#555555,#ababab);
-  --line: light-dark(#e3e3e3,#262626);
-  --soft: light-dark(#f5f5f5,#151515);
-  --acc:  light-dark(#a4161a,#e0565a);
-  --sky:  light-dark(#1f8fd8,#5ec0f5);
-  --font:"Pretendard","Helvetica Neue",Helvetica,Arial,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
-}
-:root[data-theme="light"]{color-scheme:light}
-:root[data-theme="dark"]{color-scheme:dark}
+<meta name="description" content="목표 실수령액을 넣으면 4대보험·소득세·지방소득세를 거꾸로 더해 필요한 세전 급여를 찾습니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<!-- 디자인과 틀은 중소기업·세액공제 판단기와 같음. 원본은 홈페이지/판단기틀, 고친 뒤 적용.py 실행 -->
+<style id="sh-css">
+/* 판단기 틀 — 중소기업·세액공제 판단기의 디자인. 원본: 홈페이지/판단기틀/판단기틀.css (고치면 적용.py로 각 도구에 다시 넣는다) */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1626);--ink:light-dark(#252b38,#dde2ec);--sub:light-dark(#4a5268,#a9b2cc);--zone:light-dark(#eff5ff,#182338);--line:light-dark(#c6d7f3,#334666);--co:#3a73d9;--lk:light-dark(#2a60c4,#9dc0ff);--ok:light-dark(#0b6b3a,#6fdca0);--no:light-dark(#b8150f,#ff9a92);--wait:light-dark(#8a5200,#ffc56b);--field:light-dark(#fff,#0f1626);--trk:light-dark(#d3e3fd,#294063);--thead:light-dark(#1d3b78,#22447f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);
-  font:400 16px/1.7 var(--font);letter-spacing:.01em;word-break:keep-all;-webkit-font-smoothing:antialiased}
-body::before{content:"TAX & ACCOUNTING TOOLKIT · SUNNY";display:block;background:#000;color:#fff;text-align:center;
-  font-size:13px;font-weight:600;letter-spacing:.24em;padding:8px 16px}
-.wrap{max-width:1240px;margin:0 auto;padding:clamp(32px,5vw,72px) max(5vw,16px)}
-h1{font-size:clamp(32px,4.4vw,46px);font-weight:300;letter-spacing:.04em;line-height:1.3;margin:0 0 6px}
-.sub{color:var(--mute);font-size:14px;line-height:1.6;letter-spacing:.04em;margin:0 0 clamp(24px,4vw,40px)}
-.tabs{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--ink);margin-bottom:clamp(24px,4vw,40px)}
-.tab{font:inherit;font-size:18px;letter-spacing:.06em;background:var(--bg);color:var(--ink);border:0;
-  border-bottom:1px solid var(--line);text-align:left;padding:16px;min-height:72px;cursor:pointer;transition:background .2s}
-.tab+.tab{border-left:1px solid var(--line)}
-.tab:hover{background:var(--soft)}
-.tab.on{background:var(--ink);color:var(--bg);font-weight:500;box-shadow:inset 0 -4px 0 var(--sky)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,72px)}
-@media (max-width:900px){.grid{grid-template-columns:1fr}}
-.card{background:var(--soft);border:0;border-top:1px solid var(--ink);padding:28px clamp(20px,3vw,36px) 32px}
-.card[style]{margin-top:clamp(32px,5vw,72px)!important}
-.card h2{font-size:clamp(24px,2.6vw,30px);font-weight:400;letter-spacing:.16em;line-height:1.3;margin:0 0 24px;
-  border-left:4px solid var(--sky);padding-left:14px}
-label{display:block;font-size:14px;font-weight:500;color:var(--ink);letter-spacing:.04em;margin:20px 0 6px}
-label:first-of-type{margin-top:0}
-input,select{width:100%;font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-bottom:1px solid var(--ink);
-  border-radius:0;background:var(--bg);color:var(--ink);min-height:44px;transition:border-color .2s}
-input:hover,select:hover{border-color:var(--mute);border-bottom-color:var(--ink)}
-select{cursor:pointer}
-select option{background:var(--bg);color:var(--ink)}
-input:focus,select:focus{outline:none;border-color:var(--sky);border-bottom:2px solid var(--sky);padding-bottom:8px}
-#target{font-size:22px;font-weight:500;min-height:52px}
-.money{text-align:right;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.row2 label{margin-top:20px}
-.hint{font-size:14px;line-height:1.6;color:var(--mute);margin-top:8px;padding-left:10px;border-left:1px solid var(--line)}
-.hero{background:#000;color:#fff;padding:28px clamp(20px,3vw,36px);margin-bottom:24px;border-top:4px solid #5ec0f5}
-.hero .lbl{font-size:14px;letter-spacing:.08em;color:#ccc;border-bottom:1px solid #2a2a2a;padding-bottom:12px}
-.hero .val{color:#5ec0f5;font-size:clamp(40px,5.5vw,60px);font-weight:400;line-height:1.1;letter-spacing:-.01em;
-  font-variant-numeric:tabular-nums;margin:18px 0 8px}
-.hero .yr{font-size:14px;line-height:1.6;color:#ccc;font-variant-numeric:tabular-nums}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;background:var(--bg);border:1px solid var(--line)}
-td{padding:12px 8px;border-bottom:1px solid var(--line);font-size:16px}
-td{padding-left:16px;padding-right:16px}
-td:last-child{text-align:right;letter-spacing:-.01em;font-weight:500}
-tr.sub td{font-weight:400}
-tr:not(.sub):not(.total):hover td{background:var(--soft)}
-td.m{color:var(--ink)}
-tr.total td{font-weight:600;font-size:17px;border-bottom:none;background:var(--ink);color:var(--bg);padding-top:16px;padding-bottom:16px}
-tr.total td:last-child{color:light-dark(#5ec0f5,#1f8fd8);font-size:20px}
-tr.sub td{font-size:14px;color:var(--mute);padding-top:0;padding-left:28px}
-.note{font-size:14px;line-height:1.6;color:var(--mute);margin-top:18px}
-details{margin-top:0}
-summary{cursor:pointer;font-size:17px;font-weight:500;letter-spacing:.02em;padding:4px 0}
-summary:hover{color:var(--sky)}
-.settings{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0 24px;margin-top:8px}
-.settings label{margin-top:20px}
-.warn{color:var(--acc);font-size:14px;line-height:1.6;margin-top:12px}
-.warn:empty{display:none}
-button.reset{margin-top:24px;font:inherit;font-size:14px;letter-spacing:.06em;padding:8px 14px;min-height:40px;
-  border:1px solid var(--line);border-radius:0;background:var(--bg);color:var(--ink);cursor:pointer;transition:border-color .2s}
-button.reset:hover{border-color:var(--ink)}
-:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-@media (max-width:600px){
-  body::before{letter-spacing:.14em}
-  .tab{font-size:16px;min-height:60px}
-  .card h2{letter-spacing:.12em}
-  .row2{grid-template-columns:1fr}
-}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media print{
-  body::before{display:none}
-  .hero{background:#fff;color:#000;border:1px solid #000}
-  .hero .lbl,.hero .yr{color:#555;border-color:#e3e3e3}
-  .hero .val{color:#000}
-  .card{background:#fff}
-  tr.total td{background:#fff;color:#000;border-top:1px solid #000}
-  tr.total td:last-child{color:#000}
-}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,p{margin:0}h2{font-size:22px;line-height:1.3}h3{font-size:17px}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+.num{font-family:"Space Grotesk","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button,a.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--field);border-radius:4px;cursor:pointer}
+a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
+button.p,a.btn.p{background:var(--co);border-color:var(--co);color:#fff}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid light-dark(#0b0f1c,#fff);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--field)}
+select option{background:light-dark(#fff,#0f1626);color:light-dark(#252b38,#dde2ec)}
+input:disabled,select:disabled{color:var(--sub);background:var(--zone)}
+input[type=checkbox],input[type=radio]{width:22px;min-height:22px;height:22px;flex:none;margin:2px 0 0;accent-color:var(--co)}
+a{color:var(--lk)}small,.s{font-size:14px;color:var(--sub)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-weight:500;color:var(--sub);font-size:14px}
+td.num,th.num{text-align:right}
+.Y{color:var(--ok)}.N{color:var(--no)}.W{color:var(--wait)}
+
+/* 상단 파란 띠: 제목, 예시·저장·새로 작성·파일 열기, 큰 결과, 설명 */
+#sh-head{background:var(--co);color:#fff}
+#sh-head .w{padding-block:22px 26px}
+.sh-top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.sh-top h1{font-size:19px;font-weight:700;line-height:1.6;letter-spacing:0}.sh-top div{display:flex;flex-wrap:wrap;gap:8px}
+#sh-head button,#sh-head select{background:transparent;border-color:#ffffff80;color:#fff;font-size:15px;width:auto}#sh-head option{color:#000;background:#fff}
+#sh-head :focus-visible{outline-color:#fff}
+#sh-vd{font-size:clamp(32px,6vw,52px);line-height:1.1;font-weight:700;margin-top:22px}
+#sh-hm{margin-top:10px}#sh-hm:empty{display:none}#sh-hm button{margin-left:8px}
+#sh-head #sh-keep{background:#fff;color:#2557b3;border-color:#fff;font-weight:700}
+#sh-vs{max-width:68ch;margin-top:10px;min-height:3.2em}
+/* 요건별 판정 띠 */
+#sh-gates{position:sticky;top:0;z-index:5;background:var(--co);color:#fff;border-top:1px solid #ffffff40}
+#sh-gates ol{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin:0;padding:0;list-style:none}
+#sh-gates .w{padding-inline:0}
+#sh-gates li{padding:10px max(8px,1.4vw);border-right:1px solid #ffffff40;font-size:14px}#sh-gates li:last-child{border:0}
+#sh-gates li.good,#sh-gates li.bad{border-right-color:#c3cce6;border-bottom:2px solid #3a73d9}
+#sh-gates b{display:block;font-size:17px;line-height:1.3}
+#sh-gates li.bad{background:#fff;color:#a8322c}#sh-gates li.good{background:#fff;color:#0b6b3a}#sh-gates li.warn{background:#fff;color:#8a5200;border-right-color:#c3cce6;border-bottom:2px solid #3a73d9}
+
+/* 왼쪽 메뉴 */
+.shell{display:grid;grid-template-columns:216px minmax(0,1fr);min-height:calc(100vh - 232px)}
+.side{background:var(--zone);border-right:1px solid var(--line)}
+.side table{font-size:15px}.side td,.side th{padding:0;border-bottom:1px solid var(--line)}.side th{padding:12px 16px}
+.side a{display:block;padding:12px 16px;color:var(--ink);text-decoration:none;font-weight:700;line-height:1.4}
+.side a span{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--sub)}.side a span:empty{display:none}
+.side a[aria-current]{background:var(--co);color:#fff}.side a[aria-current] span{color:#fff}
+.side .grp th{padding:16px 16px 6px;font-weight:700}
+.lawd{padding:16px;font-size:14px;line-height:1.5;color:var(--sub)}.lawd>*{display:block}.lawd b{color:var(--ink)}
+
+/* 본문: 왼쪽 입력, 오른쪽 근거 */
+.vw{padding-block:26px 40px}.vw>h2,.vw section>h2{margin-bottom:6px}.vw>section+section,.vw>.two+section{margin-top:34px}
+.io{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);padding-block:28px}
+section.f{padding-block:0 28px}section.f>h2{margin-bottom:4px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:14px}
+label.t{display:grid;gap:4px;font-size:15px;font-weight:500;align-content:start}label.t small{font-weight:400}
+label.c{display:flex;gap:10px;margin-top:12px;font-size:15px;line-height:1.5}
+.row{background:var(--zone);padding:14px;margin-top:12px;border-radius:4px}.row .g{margin-top:0}
+.row .h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.row .h button{font-size:14px}
+.add{margin-top:12px}
+.asd{align-self:start}
+.asd>div{background:var(--zone);padding:18px;margin-bottom:14px;border-radius:4px}
+.why{margin:10px 0 0;padding:0;list-style:none}.why li{padding:9px 0;border-top:1px solid var(--line);font-size:15px}.why b{margin-right:6px}
+.bar{margin-top:14px;font-size:14px}.bar p{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.trk{height:26px;background:var(--trk);position:relative;margin-top:4px}.trk i{display:block;height:100%;background:var(--co)}.trk i.o{background:light-dark(#e0645c,#e57a72)}.trk u{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}.sh-msg{min-height:1.6em;margin-top:8px}
+.kv{margin-top:14px}.kv th{width:11em;font-size:15px}.kv td{font-weight:500}.kv .big{font-size:22px;font-weight:700;line-height:1.3}
+.ul{margin:8px 0 0;padding-left:20px;font-size:15px}.ul li{margin-bottom:8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);margin-top:34px}
+.det{border-top:1px solid var(--line);padding:12px 0}.det summary{cursor:pointer;font-weight:700;min-height:32px}
+/* 강조: 결과 줄은 연한 파랑 + 굵게, 해당 줄은 파랑 반전, 넓은 표 머리는 남색 */
+tr.on td,tr.on th,tr.total td,tr.total th{background:var(--zone);font-weight:700;color:var(--ink)}tr.sub td,tr.sub th{font-size:14px;color:var(--sub)}tr.me td{background:var(--co);color:#fff}tr.off td{color:var(--sub)}
+.asd tr.on td,.asd tr.on th,.asd tr.total td,.asd tr.total th{background:var(--trk)}
+.dark thead th{background:var(--thead);color:#fff;font-size:15px}
+.band{background:var(--zone);padding-block:32px}.band.b{background:var(--bg)}.band h2{margin-bottom:6px}
+.law{columns:2 340px;gap:40px;padding-left:20px;font-size:15px;margin:14px 0 0}.law li{break-inside:avoid;margin-bottom:10px}
+/* 예전 도구에서 쓰던 이름 */
+:root{--mute:var(--sub);--soft:var(--zone);--acc:var(--no);--sky:var(--co)}
+.hint{font-size:14px;color:var(--sub);margin-top:6px}.warn:empty{display:none}
+
+/* 저장 목록 */
+.lf{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin:16px 0}
+#sh-lt .btns button{padding:0 12px;font-size:14px}#sh-lt .num{white-space:nowrap}
+
+@media(min-width:1131px){.asd{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto}}
+@media(max-width:1130px){.io,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.shell{grid-template-columns:150px minmax(0,1fr)}.side a,.side th,.side .grp th{padding-inline:10px}}
+@media(max-width:600px){.shell{display:block}.side{border:0}.side thead{display:none}.side tbody{display:grid;grid-template-columns:1fr 1fr}.side tr{display:block}.side .grp{grid-column:1/-1}.side .grp th{display:block}.side td{display:block;height:100%}.side a{height:100%}
+.kv th{width:7.5em}.lf{grid-template-columns:1fr}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:left!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--sub);font-size:14px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media print{:root{color-scheme:light}.side,.sh-top div,#sh-hm,#sh-gates,[data-keep],.noprint{display:none!important}.shell{display:block}#sh-head{background:#fff;color:#000}#sh-vs{min-height:0}.io{display:block}.asd{max-height:none;position:static}tr{break-inside:avoid}}
 </style>
-</head>
-<body>
-<div class="wrap">
-  <h1>실수령액 계산기</h1>
-  <p class="sub">받고 싶은 세후 실수령액을 넣으면 4대보험·소득세(간이세액표)·지방소득세를 거꾸로 더해 필요한 세전 급여를 찾아줍니다.</p>
+<style>
+</style></head><body>
+<header id="sh-head"><div class="w">
+<div class="sh-top"><h1>실수령액 계산기</h1><div>
+<select id="sh-pre" aria-label="예시 불러오기"><option value="">예시 불러오기</option></select>
+<button type="button" id="sh-keep">목록에 저장</button><button type="button" id="sh-new">새로 작성</button><button type="button" id="sh-load">파일 열기</button><input type="file" id="sh-file" accept=".json" hidden></div></div>
+<p id="sh-hm" role="status"></p><p id="sh-vd" aria-live="polite">준비 중</p><p id="sh-vs"></p>
+</div></header>
+<div class="shell"><nav class="side" aria-label="메뉴"><table><thead><tr><th>메뉴</th></tr></thead><tbody>
+<tr class="grp"><th scope="colgroup">계산</th></tr>
+<tr><td><a href="#calc">세전 급여 계산<span id="s-calc"></span></a></td></tr>
+<tr><td><a href="#company">회사 부담·총 인건비<span id="s-company"></span></a></td></tr>
+<tr class="grp"><th scope="colgroup">기준</th></tr>
+<tr><td><a href="#rates">계산 기준<span id="s-rates"></span></a></td></tr>
+<tr class="grp"><th scope="colgroup">모아 보기</th></tr>
+<tr><td><a href="#list">저장한 계산 목록<span id="s-list"></span></a></td></tr>
+</tbody></table><p class="lawd"><b>계산 기준일</b><time datetime="2026-11">2026년 11월</time><span>이후 바뀐 요율은 ‘계산 기준’에서 고쳐 쓰세요.</span></p></nav>
+<div id="app">
+<div id="sh-gates" hidden><div class="w"><ol></ol></div></div>
+<div id="v-calc"><div class="w io"><div>
+<p class="s" id="sh-ex" style="margin-bottom:14px"></p>
+<section class="f"><h2>기본 정보</h2><div class="g">
+<label class="t">이름<input id="who" autocomplete="off"><small>목록에 저장할 때 씁니다</small></label>
+<label class="t">계산 기준<select id="unit"><option value="month">월 실수령액</option><option value="year">연간 실수령액</option></select><small>바꾸면 입력한 금액도 함께 환산됩니다</small></label>
+</div></section>
+<section class="f"><h2>받고 싶은 금액</h2><div class="g">
+<label class="t"><span id="targetLbl">목표 월 실수령액</span><input id="target" class="money" inputmode="numeric" value="2,700,000"></label>
+<label class="t">월 비과세액(식대 등)<input id="nontax" class="money" inputmode="numeric" value="200,000"><small>식대는 월 20만 원까지 비과세. 비과세분은 보험료·소득세 계산에서 빠집니다.</small></label>
+</div></section>
+<section class="f"><h2>가족과 원천징수</h2><div class="g">
+<label class="t">공제대상 가족 수(본인 포함)<select id="family"></select></label>
+<label class="t">그중 8~20세 자녀 수<select id="kids"></select></label>
+<label class="t">소득세 원천징수 비율<select id="ratio"><option value="0.8">80%</option><option value="1" selected>100%</option><option value="1.2">120%</option></select></label>
+</div></section>
+<section class="f"><h2>사회보험</h2><div class="g">
+<label class="t">두루누리 사회보험료 지원<select id="duru"><option value="0" selected>해당 없음</option><option value="0.8">80% 지원</option></select><small>10인 미만 사업장, 월보수 270만 원 미만 신규가입자 대상(2026년 80%). 국민연금·고용보험(실업급여)분만 줄어듭니다. 대상 여부는 공단 공고로 확인하세요.</small></label>
+<label class="t">국민연금 기준소득월액 상·하한<select id="period"><option value="1">2026년 1~6월 (상한 637만 / 하한 40만)</option><option value="2" selected>2026년 7월~ (상한 659만 / 하한 41만)</option></select><small>적용 시기를 고릅니다</small></label>
+</div></section></div>
+<aside class="asd" aria-label="계산 내역">
+<div><h2>계산 내역</h2><table id="tbl" style="margin-top:10px"></table><p class="s W" id="warn" style="margin-top:10px"></p></div>
+<div data-keep></div></aside></div></div>
 
-  <div class="tabs">
-    <button class="tab on" data-unit="month">월 실수령액 기준</button>
-    <button class="tab" data-unit="year">연간 실수령액 기준</button>
-  </div>
+<div id="v-company" class="w vw" hidden><h2>회사 부담과 총 인건비</h2><p class="s">세전 급여에 회사가 내는 4대보험료를 더한 금액입니다. 급여는 ‘세전 급여 계산’에 넣은 값을 씁니다.</p>
+<div class="two" style="margin-top:14px"><div><div class="g" style="margin-top:0">
+<label class="t">사업장 규모(고용안정·직업능력개발)<select id="stable"></select><small>150인 이상이라도 우선지원대상기업이면 0.45%: 상시근로자 제조업 500명, 광업·건설·운수창고·정보통신·사업지원·전문과학기술·보건복지 300명, 도소매·숙박음식·금융보험·예술스포츠 200명, 그 밖의 업종 100명 이하이거나 중소기업기본법상 중소기업.</small></label>
+<label class="t">산재보험 업종<select id="industry"></select><small>업종 요율 + 출퇴근재해 0.06%. 2026년 전체 평균은 1.47%(출퇴근재해 포함)입니다. 실제 요율은 사업장 산재 고지서를 기준으로 하세요.</small></label>
+<label class="t" id="injuryBox" hidden>업종 요율 직접 입력(%)<input id="injuryCustom" type="number" min="0" step="0.01" value="1.41"><small>출퇴근재해 0.06%는 따로 더합니다</small></label></div></div>
+<div><table id="ctbl"></table></div></div></div>
 
-  <div class="grid">
-    <div class="card">
-      <h2>입력</h2>
-      <label for="target" id="targetLbl">목표 월 실수령액</label>
-      <input id="target" class="money" inputmode="numeric" value="2,700,000">
+<div id="v-rates" class="w vw" hidden><h2>계산 기준</h2><p class="s">2026년 11월 기준입니다. 요율이 바뀌면 여기서 고쳐 계산할 수 있습니다.</p>
+<div class="g" id="settings"></div><div class="btns" style="margin-top:14px"><button type="button" id="resetBtn">기본값으로 되돌리기</button></div>
+<section style="margin-top:34px"><h2>근거와 한계</h2><ul class="law">
+<li>국민연금: 기준소득월액(1,000원 미만 절사)을 상·하한으로 제한한 뒤 본인부담률 적용 (2026.7~ 상한 659만 / 하한 41만, 요율 9.5%의 절반)</li>
+<li>건강보험 3.595%(7.19%의 절반), 장기요양 = 건강보험료 × 0.1314 (0.9448/7.19를 소수점 다섯째자리에서 반올림, 노인장기요양보험법 제9조 2026.11.27 시행), 고용보험 0.9%</li>
+<li>소득세: 소득세법 시행령 [별표 2] 근로소득 간이세액표(2026.2.27. 개정, 2026.3.1. 이후 지급분) 원문 646개 구간을 그대로 조회합니다. 월 1,000만 원 초과분은 별표 하단 산식, 가족 11명 초과는 별표 제4호를 적용합니다.</li>
+<li>8~20세 자녀 공제: 1명 20,830원, 2명 45,830원, 3명 이상은 45,830원 + 2명 초과 1명당 33,330원 (별표2 제3호)</li>
+<li>지방소득세 = 소득세 × 10%. 모든 항목 10원 미만 절사.</li>
+<li>두루누리: 국민연금·고용보험(실업급여) 보험료에서 지원액(10원 미만 절사)을 근로자·사업주 몫 각각 뺍니다.</li>
+<li>회사 부담: 국민연금·건강·장기요양·실업급여는 근로자와 같은 금액, 고용안정·직능 0.25~0.85%(규모별), 산재 = 업종 요율 + 출퇴근재해 요율.</li>
+<li>역산: 세액표가 계단식이라 급여가 늘어도 실수령액이 줄어드는 구간이 있어, 근사값 아래 15만 원 범위를 1원 단위로 모두 계산해 목표 이상인 최소 급여를 찾습니다.</li>
+</ul></section></div>
+<div id="v-list" class="w vw" hidden></div>
+</div></div>
+<script id="sh-js">
+/* 판단기 틀 — 메뉴 이동, 예시 불러오기, 목록에 저장, 새로 작성, 파일 열기, 저장 목록. 원본: 홈페이지/판단기틀/판단기틀.js
+   Shell({key,file,noun,nameId,main,get,set,blank,ex,head,side,gates,cols,sum,keep,onview,draft,note})
+   화면은 <div id="v-메뉴이름">, 메뉴는 .side a[href="#메뉴이름"], 저장 목록은 <div id="v-list"> */
+function Shell(o){
+  const $=i=>document.getElementById(i),E=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+  const LK='sh-list-'+o.key,DK='sh-draft-'+o.key,noun=o.noun||'계산',views=[...document.querySelectorAll('.side a[href^="#"]')].map(a=>a.getAttribute('href').slice(1));
+  let recs=[],id=null,isEx=false,view=o.main,undo=null;
+  const read=()=>{try{const a=JSON.parse(localStorage.getItem(LK));return Array.isArray(a)?a:[]}catch{return[]}};
+  const write=a=>{localStorage.setItem(LK,JSON.stringify(a));recs=a};
+  recs=read();
+  const day=t=>{const d=new Date(t);return`${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.`};
+  const say=(t,btns=[])=>{for(const e of[$('sh-hm'),...document.querySelectorAll('.sh-msg')])if(e)e.textContent=t;for(const[n,f]of btns){const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=f;$('sh-hm').append(b)}};
+  const save=(name,data,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name.replace(/[^\p{L}\p{N} ._-]/gu,'');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3);say(a.download+' 저장을 요청했습니다.')};
+  const name=()=>($(o.nameId)?.value||'').trim();
 
-      <label for="nontax">월 비과세액 (식대 등)</label>
-      <input id="nontax" class="money" inputmode="numeric" value="200,000">
-      <div class="hint">식대는 월 20만 원까지 비과세. 비과세분은 보험료·소득세 계산에서 빠집니다.</div>
+  /* 상단 단추 */
+  const pre=$('sh-pre');if(pre){pre.insertAdjacentHTML('beforeend',(o.ex||[]).map((e,i)=>`<option value="${i}">${E(e[0])}</option>`).join(''));pre.onchange=()=>{const v=pre.value;pre.value='';if(v==='')return;load(o.ex[v][1],null,true);say('');go(o.main)}}
+  function load(s,rid,ex){id=rid||null;isEx=!!ex;o.set(structuredClone(s));refresh()}
+  $('sh-new').onclick=()=>{undo=[o.get(),id,isEx];load(o.blank());say('새 양식입니다.',[['이전 입력 되돌리기',()=>{load(...undo);say('되돌렸습니다.')}]]);go(o.main);$(o.nameId)?.focus()};
+  const file=$('sh-file');$('sh-load').onclick=()=>file.click();
+  file.onchange=async()=>{const f=file.files[0];file.value='';if(!f)return;
+    try{const j=JSON.parse(await f.text());if(j.app!==o.key)throw 0;
+      if(Array.isArray(j.list)){let n=0;const a=read();for(const r of j.list){if(!r||typeof r.id!=='string'||!r.s||!Array.isArray(r.c))continue;const k=a.findIndex(x=>x.id===r.id);if(k>=0&&a[k].at>=r.at)continue;if(k>=0)a[k]=r;else a.push(r);n++}write(a);go('list');refresh();say(`백업에서 ${n}건을 불러왔습니다. 이미 있는 것은 더 최근 것을 남겼습니다.`);return}
+      if(!j.state)throw 0;load(j.state);go(o.main);say(f.name+' 파일을 불러왔습니다.')}
+    catch{say('이 도구에서 저장한 입력 파일이 아닙니다.')}};
+  const put=rid=>{const r={id:rid,at:Date.now(),n:name(),c:o.sum().map(String),s:o.get()};try{write([...read().filter(x=>x.id!==rid),r]);id=rid;isEx=false;refresh();say(`목록에 저장했습니다: ${r.n}`)}catch{say('목록에 저장하지 못했습니다. 입력 파일로 저장해 두고 다시 시도하세요.')}};
+  const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  $('sh-keep').onclick=()=>{const no=o.canSave?.();if(no){say(no);return}
+    if(!name()){say(`${o.nameLabel||'이름'}을(를) 넣어야 목록에 저장할 수 있습니다.`.replace('을(를)',jo(o.nameLabel||'이름')));go(o.main);$(o.nameId)?.focus();return}
+    if(id&&recs.some(x=>x.id===id))return put(id);const same=recs.find(x=>x.n===name());if(!same)return put(rid());
+    say('같은 이름이 이미 목록에 있습니다.',[['덮어쓰기',()=>put(same.id)],['따로 저장',()=>put(rid())]])};
+  const jo=w=>(w.charCodeAt(w.length-1)-44032)%28?'을':'를';
 
-      <div class="row2">
-        <div>
-          <label for="family">공제대상 가족 수 (본인 포함)</label>
-          <select id="family"></select>
-        </div>
-        <div>
-          <label for="kids">그중 8~20세 자녀 수</label>
-          <select id="kids"></select>
-        </div>
-      </div>
+  /* 결과 보관 */
+  document.querySelectorAll('[data-keep]').forEach(b=>{b.innerHTML='<h2>결과 보관</h2><p class="s" style="margin:4px 0 12px">입력 파일(.json)은 나중에 ‘파일 열기’로 다시 불러옵니다.</p><div class="btns"></div><p class="s sh-msg" role="status"></p>';
+    const add=(t,f,p)=>{const x=document.createElement('button');x.type='button';x.textContent=t;x.onclick=f;if(p)x.className='p';b.querySelector('.btns').append(x)};
+    (o.keep||[]).forEach(([t,f],i)=>add(t,f,!i));add('입력 파일 저장',saveIn,!(o.keep||[]).length);add('인쇄',()=>print())});
+  function saveIn(){save(`${o.file}_입력_${name()||'이름없음'}.json`,JSON.stringify({app:o.key,state:o.get()},null,1),'application/json')}
 
-      <label for="ratio">소득세 원천징수 비율</label>
-      <select id="ratio">
-        <option value="0.8">80%</option>
-        <option value="1" selected>100%</option>
-        <option value="1.2">120%</option>
-      </select>
+  /* 저장 목록 */
+  const cols=[o.nameLabel||'이름',...o.cols,'저장일',''];
+  if($('v-list')){$('v-list').innerHTML=`<h2>저장한 ${E(noun)} 목록</h2><p class="s">이 브라우저에 저장됩니다. 브라우저 기록을 지우면 함께 사라지니 ‘전체 백업 저장’으로 보관하세요.${o.note?' '+E(o.note):''}</p>
+  <div class="lf"><input type="search" id="sh-lq" placeholder="${E(o.nameLabel||'이름')} 찾기" aria-label="목록에서 찾기"><select id="sh-lo" aria-label="정렬"><option value="at">최근 저장순</option><option value="n">이름순</option></select></div>
+  <table class="stack" id="sh-lt"><thead><tr>${cols.map(c=>`<th>${E(c)}</th>`).join('')}</tr></thead><tbody></tbody></table>
+  <div class="btns" style="margin-top:18px"><button type="button" id="sh-csv">목록 엑셀용(.csv) 저장</button><button type="button" id="sh-bk">전체 백업 저장</button><button type="button" id="sh-rs">백업 불러오기</button></div>`;
+    $('sh-lq').oninput=$('sh-lo').oninput=list;$('sh-rs').onclick=()=>file.click();
+    $('sh-bk').onclick=()=>recs.length?save(`${o.file}_목록_백업.json`,JSON.stringify({app:o.key,list:recs},null,1),'application/json'):say('저장한 것이 없습니다.');
+    $('sh-csv').onclick=()=>{const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v)&&!/^-?[\d,.]+원?$/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};save(`${o.file}_목록.csv`,'\ufeff'+[cols.slice(0,-1),...rows().map(r=>[r.n,...r.c,day(r.at)])].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')};
+    $('sh-lt').onclick=e=>{const d=e.target.dataset,r=recs.find(x=>x.id===(d.op||d.rm));if(!r)return;
+      if(d.op){load(r.s,r.id);go(o.main);say(`열었습니다: ${r.n}`);return}
+      if(!d.ok){e.target.dataset.ok=1;e.target.textContent='한 번 더 눌러 삭제';e.target.classList.add('N');return}
+      write(read().filter(x=>x.id!==r.id));if(id===r.id)id=null;refresh();list();say(`삭제했습니다: ${r.n}`,[['되돌리기',()=>{write([...read(),r]);refresh();list();say('되돌렸습니다.')}]])}}
+  function rows(){const q=$('sh-lq').value.trim().toLowerCase();return recs.filter(r=>!q||r.n.toLowerCase().includes(q)).sort((a,b)=>$('sh-lo').value==='n'?a.n.localeCompare(b.n,'ko'):b.at-a.at)}
+  function list(){const R=rows();$('sh-lt').tBodies[0].innerHTML=R.map(r=>`<tr>${[`<b>${E(r.n)}</b>`,...r.c.map(E),day(r.at),`<div class="btns"><button type="button" data-op="${E(r.id)}">열기</button><button type="button" data-rm="${E(r.id)}">삭제</button></div>`].map((c,i)=>`<td data-l="${E(cols[i])}">${c}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}">${recs.length?'찾는 이름이 없습니다.':'아직 저장한 것이 없습니다. 위의 ‘목록에 저장’을 누르면 여기에 모입니다.'}</td></tr>`}
 
-      <label for="duru">두루누리 사회보험료 지원</label>
-      <select id="duru">
-        <option value="0" selected>해당 없음</option>
-        <option value="0.8">80% 지원</option>
-      </select>
-      <div class="hint">10인 미만 사업장, 월보수 270만 원 미만 신규가입자 대상(2026년 80%). 국민연금·고용보험(실업급여)분만 줄어듭니다. 대상 여부는 공단 공고로 확인하세요.</div>
+  /* 메뉴 이동과 상단 표시 */
+  function show(){const k=location.hash.slice(1);view=views.includes(k)?k:o.main;for(const v of views){const e=$('v-'+v);if(e)e.hidden=v!==view;const a=document.querySelector(`.side a[href="#${v}"]`);v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
+    if(view==='list')list();o.onview?.(view);refresh()}
+  function go(v){if(location.hash.slice(1)!==v)location.hash=v;show()}
+  addEventListener('hashchange',()=>{show();scrollTo(0,0)});
+  document.querySelector('.side').addEventListener('click',e=>{if(e.target.closest('a'))say('')});
+  function refresh(){const[a,b]=view==='list'?[`저장한 ${noun} ${recs.length}건`,recs.length?'열어서 이어서 고치거나 엑셀용 파일로 저장할 수 있습니다.':'위의 ‘목록에 저장’을 누르면 여기에 모입니다.']:o.head(view);
+    $('sh-vd').textContent=a;$('sh-vs').textContent=b;const s={list:`${recs.length}건`,...o.side?.()};for(const k in s){const e=$('s-'+k);if(e)e.textContent=s[k]??''}
+    const g=$('sh-gates'),L=o.gates?.(view);if(g){g.hidden=!L;if(L)g.querySelector('ol').innerHTML=L.map(([n,t,c])=>`<li class="${c||''}">${E(n)}<b>${E(t)}</b></li>`).join('')}
+    const x=$('sh-ex');if(x){x.textContent=isEx?'예시 데이터입니다. 값을 고치거나 ‘새로 작성’으로 시작하세요.':'';x.hidden=!isEx}
+    if(o.draft!==false)try{localStorage.setItem(DK,JSON.stringify({id,isEx,s:o.get()}))}catch{}}
+  let tm;const later=()=>{clearTimeout(tm);tm=setTimeout(refresh,0)};
+  const app=$('app');for(const t of['input','change','click','submit'])app.addEventListener(t,e=>{if(t==='input'&&e.target.id===o.nameId)isEx=false;if(view!=='list')later()});
 
-      <label for="period">국민연금 기준소득월액 상·하한 적용 시기</label>
-      <select id="period">
-        <option value="1">2026년 1~6월 (상한 637만 / 하한 40만)</option>
-        <option value="2" selected>2026년 7월~ (상한 659만 / 하한 41만)</option>
-      </select>
-    </div>
-
-    <div class="card">
-      <h2>결과</h2>
-      <div class="hero">
-        <div class="lbl" id="heroLbl">월 실수령액</div>
-        <div class="val" id="heroVal">-</div>
-        <div class="yr" id="heroYr"></div>
-      </div>
-      <table id="tbl"></table>
-      <div class="warn" id="warn"></div>
-    </div>
-  </div>
-
-  <div class="card" style="margin-top:16px">
-    <h2>회사 부담 · 총 인건비</h2>
-    <div class="grid">
-      <div>
-        <label for="stable">사업장 규모 (고용안정·직업능력개발)</label>
-        <select id="stable"></select>
-        <div class="hint">150인 이상이라도 우선지원대상기업이면 0.45%: 상시근로자 제조업 500명, 광업·건설·운수창고·정보통신·사업지원·전문과학기술·보건복지 300명, 도소매·숙박음식·금융보험·예술스포츠 200명, 그 밖의 업종 100명 이하이거나 중소기업기본법상 중소기업.</div>
-        <label for="industry">산재보험 업종</label>
-        <select id="industry"></select>
-        <div id="injuryBox" hidden>
-          <label for="injuryCustom">업종 요율 직접 입력 (%, 출퇴근재해 0.06%는 따로 더함)</label>
-          <input id="injuryCustom" type="number" min="0" step="0.01" value="1.41">
-        </div>
-        <div class="hint">업종 요율 + 출퇴근재해 0.06%. 2026년 전체 평균은 1.47%(출퇴근재해 포함)입니다. 실제 요율은 사업장 산재 고지서를 기준으로 하세요.</div>
-      </div>
-      <div>
-        <table id="ctbl"></table>
-      </div>
-    </div>
-  </div>
-
-  <div class="card" style="margin-top:16px">
-    <details>
-      <summary>계산 기준 (2026년 11월 기준 · 수정 가능)</summary>
-      <div class="settings" id="settings"></div>
-      <button class="reset" id="resetBtn">기본값으로 되돌리기</button>
-      <p class="note">
-        · 국민연금: 기준소득월액(1,000원 미만 절사)을 상·하한으로 제한한 뒤 본인부담률 적용 (2026.7~ 상한 659만 / 하한 41만, 요율 9.5%의 절반)<br>
-        · 건강보험 3.595%(7.19%의 절반), 장기요양 = 건강보험료 × 0.1314 (0.9448/7.19를 소수점 다섯째자리에서 반올림, 노인장기요양보험법 제9조 2026.11.27 시행), 고용보험 0.9%<br>
-        · 소득세: 소득세법 시행령 [별표 2] 근로소득 간이세액표(2026.2.27. 개정, 2026.3.1. 이후 지급분) 원문 646개 구간을 그대로 조회합니다. 월 1,000만 원 초과분은 별표 하단 산식, 가족 11명 초과는 별표 제4호를 적용합니다.<br>
-        · 8~20세 자녀 공제: 1명 20,830원, 2명 45,830원, 3명 이상은 45,830원 + 2명 초과 1명당 33,330원 (별표2 제3호)<br>
-        · 지방소득세 = 소득세 × 10%. 모든 항목 10원 미만 절사.<br>
-        · 두루누리: 국민연금·고용보험(실업급여) 보험료에서 지원액(10원 미만 절사)을 근로자·사업주 몫 각각 뺍니다.<br>
-        · 회사 부담: 국민연금·건강·장기요양·실업급여는 근로자와 같은 금액, 고용안정·직능 0.25~0.85%(규모별), 산재 = 업종 요율 + 출퇴근재해 요율.<br>
-        · 역산: 세액표가 계단식이라 급여가 늘어도 실수령액이 줄어드는 구간이 있어, 근사값 아래 15만 원 범위를 1원 단위로 모두 계산해 목표 이상인 최소 급여를 찾습니다.
-      </p>
-    </details>
-  </div>
-</div>
-
+  let d=null;if(o.draft!==false)try{d=JSON.parse(localStorage.getItem(DK))}catch{}
+  try{if(d?.s){o.set(d.s);id=d.id;isEx=!!d.isEx}else throw 0}catch{if(o.ex?.length&&o.draft!==false){o.set(structuredClone(o.ex[0][1]));isEx=true}else if(o.draft!==false)o.set(o.blank())}
+  show();
+  return{say,refresh,go,save,saveIn,name};
+}
+</script>
 <script>
 // 소득세법 시행령 [별표 2] 근로소득 간이세액표 <개정 2026. 2. 27.> (2026.3.1. 이후 지급분)
 // 출처: 국가법령정보센터 PDF (flSeq=169798151). 단위: 월급여 천원, 세액 원. 열 = 공제대상가족 1~11명
@@ -340,6 +380,7 @@ function reverse(target, opt){
 
 // ---------- UI ----------
 let unit = "month"; // "month" | "year"
+let HEAD = ["", ""], LAST = null;
 function options(){
   return { nontax: num($("nontax").value), family: Number($("family").value),
            kids: Number($("kids").value), ratio: Number($("ratio").value),
@@ -373,16 +414,15 @@ function render(){
   // 급여·세금은 매월 계산되므로 연간 목표는 월 목표(올림)로 바꿔 역산
   const monthlyTarget = yr ? Math.ceil(target / 12) : target;
   const g = reverse(monthlyTarget, opt);
-  if (g === null){ $("warn").textContent = "계산 범위를 벗어난 금액입니다."; return; }
+  if (g === null){ $("warn").textContent = "계산 범위를 벗어난 금액입니다."; HEAD = ["계산할 수 없는 금액", "계산 범위를 벗어난 금액입니다."]; LAST = null; return; }
   const r = calc(g, opt);
   // 같은 실수령액이 나오는 급여 상한 (10원 단위로 확인)
   let gMax = g;
   while (gMax - g < SCAN_WINDOW && calc(gMax + 10, opt).net === r.net) gMax += 10;
-  $("heroLbl").textContent = yr ? "필요한 연봉 (세전, 비과세 포함)" : "필요한 월 급여 (세전, 비과세 포함)";
-  $("heroVal").textContent = fmt(g * m) + "원";
-  $("heroYr").textContent = yr
+  HEAD = [`${yr ? "필요한 연봉" : "필요한 월 급여"} ${fmt(g * m)}원`, `${U} 실수령액 ${fmt(r.net * m)}원을 받으려면 필요한 세전 금액입니다(비과세 포함). ` + (yr
     ? `월 급여 ${fmt(g)}원 · 월 실수령액 ${fmt(r.net)}원`
-    : `연봉 환산 ${fmt(g * 12)}원 · 연간 실수령액 ${fmt(r.net * 12)}원`;
+    : `연봉 환산 ${fmt(g * 12)}원 · 연간 실수령액 ${fmt(r.net * 12)}원`)];
+  LAST = {g: g * m, net: r.net * m, ins: (r.pension + r.health + r.care + r.emp) * m, tax: (r.itax + r.ltax) * m, cost: (g + r.employer.total) * m, U};
   const diff = r.net * m - target;
   if (diff > 0)
     $("warn").textContent = `세액이 구간별로 정해져 ${U} 실수령액이 정확히 ${fmt(target)}원이 되는 급여가 없어, 목표 이상이 되는 최소 금액을 보여줍니다 (+${fmt(diff)}원).`;
@@ -402,8 +442,8 @@ function render(){
   ];
   $("tbl").innerHTML = rows.map(([k, v, cls]) => v === null
     ? `<tr class="${cls}"><td colspan="2">${k}</td></tr>`
-    : `<tr class="${cls || ""}"><td>${k}</td><td class="${v < 0 ? "m" : ""}">${v < 0 ? "−" : ""}${fmt(Math.abs(v))}원</td></tr>`
-  ).join("") + `<tr class="total"><td>${U} 실수령액</td><td>${fmt(r.net * m)}원</td></tr>`;
+    : `<tr class="${cls || ""}"><td>${k}</td><td class="num">${v < 0 ? "−" : ""}${fmt(Math.abs(v))}원</td></tr>`
+  ).join("") + `<tr class="total"><td>${U} 실수령액</td><td class="num">${fmt(r.net * m)}원</td></tr>`;
 
   const e = r.employer;
   const crows = [
@@ -411,8 +451,8 @@ function render(){
     ["고용보험 (실업급여)", e.emp], ["고용보험 (고용안정·직능)", e.empStable], ["산재보험", e.injury],
     ["회사 부담 합계", e.total],
   ];
-  $("ctbl").innerHTML = crows.map(([k, v]) => `<tr><td>${k}</td><td>${fmt(v * m)}원</td></tr>`).join("")
-    + `<tr class="total"><td>${U} 총 인건비 (급여 + 회사 부담)</td><td>${fmt((r.gross + e.total) * m)}원</td></tr>`;
+  $("ctbl").innerHTML = crows.map(([k, v]) => `<tr><td>${k}</td><td class="num">${fmt(v * m)}원</td></tr>`).join("")
+    + `<tr class="total"><td>${U} 총 인건비 (급여 + 회사 부담)</td><td class="num">${fmt((r.gross + e.total) * m)}원</td></tr>`;
 }
 
 function fillSelects(){
@@ -430,25 +470,24 @@ function syncKids(){
 }
 function buildSettings(){
   $("settings").innerHTML = Object.keys(DEFAULTS).map(k =>
-    `<div><label for="s_${k}">${LABELS[k]}</label><input id="s_${k}" class="money" data-k="${k}" value="${C[k]}"></div>`
+    `<label class="t">${LABELS[k]}<input id="s_${k}" data-k="${k}" inputmode="decimal" value="${C[k]}"></label>`
   ).join("");
   $("settings").querySelectorAll("input").forEach(el => el.addEventListener("input", () => {
     C[el.dataset.k] = num(el.value); render();
   }));
 }
 
-document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
-  if (b.dataset.unit === unit) return;
-  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
-  unit = b.dataset.unit;
+$("unit").addEventListener("change", () => {
+  unit = $("unit").value;
   // 입력값을 새 기준으로 환산 (월 ↔ 연)
   const v = num($("target").value);
   const nv = unit === "year" ? v * 12 : Math.ceil(v / 12);
   $("target").value = nv ? fmt(nv) : "";
-  $("targetLbl").textContent = unit === "year" ? "목표 연간 실수령액" : "목표 월 실수령액";
+  targetLabel();
   render();
-}));
-document.querySelectorAll(".card input.money:not([data-k])").forEach(el => el.addEventListener("input", () => {
+});
+function targetLabel(){ $("targetLbl").textContent = unit === "year" ? "목표 연간 실수령액" : "목표 월 실수령액"; }
+document.querySelectorAll("#v-calc input.money").forEach(el => el.addEventListener("input", () => {
   const n = num(el.value); el.value = n ? fmt(n) : ""; render();
 }));
 $("family").addEventListener("change", () => { syncKids(); render(); });
@@ -460,7 +499,32 @@ const PENSION_CAPS = {1: {pensionHi: 6370000, pensionLo: 400000}, 2: {pensionHi:
 $("period").addEventListener("change", () => { Object.assign(C, PENSION_CAPS[$("period").value]); buildSettings(); render(); });
 $("resetBtn").addEventListener("click", () => { C = {...DEFAULTS}; $("period").value = "2"; buildSettings(); render(); });
 
-fillSelects(); buildSettings(); render();
+fillSelects(); buildSettings();
+
+// ---------- 판단기 틀 연결 ----------
+const F = ["who","target","nontax","family","kids","ratio","duru","period","stable","industry","injuryCustom"];
+const BLANK = {unit:"month", C:{...DEFAULTS}, v:{who:"", target:"", nontax:"", family:"1", kids:"0", ratio:"1", duru:"0", period:"2", stable:"0", industry:String(INDUSTRY.length - 1), injuryCustom:"1.41"}};
+const ex = (v, unit) => ({...BLANK, unit: unit || "month", v: {...BLANK.v, ...v}});
+const shell = Shell({
+  key:"net-salary", file:"실수령액계산기", noun:"계산", nameId:"who", nameLabel:"이름", main:"calc",
+  ex:[
+    ["월 270만원을 받고 싶은 직원", ex({who:"김하늘", target:"2,700,000", nontax:"200,000"})],
+    ["두루누리 지원을 받는 신규 직원", ex({who:"이서준", target:"2,200,000", nontax:"200,000", duru:"0.8"})],
+    ["가족 4명, 연간 금액으로 계산", ex({who:"박지우", target:"60,000,000", nontax:"200,000", family:"4", kids:"2"}, "year")]
+  ],
+  blank: () => BLANK,
+  get: () => ({unit, C:{...C}, v:Object.fromEntries(F.map(i => [i, $(i).value]))}),
+  set: s => {
+    unit = $("unit").value = s.unit; targetLabel(); C = {...DEFAULTS, ...s.C};
+    for (const i of F){ if (i in s.v) $(i).value = s.v[i]; if (i === "family") syncKids(); }
+    $("injuryBox").hidden = $("industry").value !== "custom"; buildSettings(); render();
+  },
+  head: () => !num($("target").value) ? ["목표 금액을 넣으세요", "받고 싶은 세후 실수령액을 넣으면 4대보험, 소득세, 지방소득세를 거꾸로 더해 필요한 세전 급여를 찾습니다."] : HEAD,
+  side: () => LAST && num($("target").value) ? {calc:`${LAST.U} ${fmt(LAST.g)}원`, company:`총 ${fmt(LAST.cost)}원`, rates:Object.keys(DEFAULTS).some(k => !/^pension(Hi|Lo)$/.test(k) && C[k] !== DEFAULTS[k]) ? "고친 요율 있음" : "기본값"} : {calc:"입력 전", company:"", rates:"기본값"},
+  gates: v => v === "calc" && LAST && num($("target").value) ? [["4대보험", fmt(LAST.ins) + "원"], ["소득세·지방소득세", fmt(LAST.tax) + "원"], [LAST.U + " 실수령액", fmt(LAST.net) + "원"], [LAST.U + " 총 인건비", fmt(LAST.cost) + "원"]] : null,
+  canSave: () => !num($("target").value) && "목표 금액을 넣어야 목록에 저장할 수 있습니다.",
+  cols:["기준", "세전 급여", "실수령액", "총 인건비"],
+  sum: () => LAST ? [LAST.U, fmt(LAST.g) + "원", fmt(LAST.net) + "원", fmt(LAST.cost) + "원"] : ["", "", "", ""]
+});
 </script>
-</body>
-</html>
+</body></html>
